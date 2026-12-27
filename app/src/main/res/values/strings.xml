@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mozu</string>
+    <string name="label_recognition_service">Mozu 音声認識</string>
+    <string name="label_voice_ime">Mozu 音声入力</string>
+    <string name="label_read_text">Mozuで読み上げ</string>
+</resources>
