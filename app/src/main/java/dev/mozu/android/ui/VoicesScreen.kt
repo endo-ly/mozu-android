@@ -79,7 +79,7 @@ fun VoicesScreen() {
 
     var voices by remember { mutableStateOf<List<String>>(emptyList()) }
     var ttsAvailable by remember { mutableStateOf(false) }
-    var selectedVoice by remember { mutableStateOf(MozuPrefs.getTtsVoice(context)) }
+    var selectedVoice by remember { mutableStateOf(TtsEngine.activeVoice(context)) }
     var speed by remember { mutableFloatStateOf(MozuPrefs.getTtsSpeed(context)) }
     var instructions by remember { mutableStateOf(MozuPrefs.getTtsInstructions(context)) }
     var caption by remember { mutableStateOf(MozuPrefs.getTtsCaption(context)) }

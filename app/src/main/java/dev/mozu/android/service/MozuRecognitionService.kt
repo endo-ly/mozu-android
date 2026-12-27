@@ -241,7 +241,7 @@ class MozuRecognitionService : RecognitionService() {
                         } else {
                             safeCallback { listener.results(bundle) }
                         }
-                        Log.i(TAG, "認識結果返却 (${"%.0f".format(asr?.elapsedMs ?: 0.0)}ms): '$text'")
+                        Log.i(TAG, "認識結果返却 (${"%.0f".format(asr?.elapsedMs ?: 0.0)}ms): len=${text.length}")
                     } else if (!segmented && finalFlush) {
                         safeCallback { listener.error(SpeechRecognizer.ERROR_NO_MATCH) }
                     }

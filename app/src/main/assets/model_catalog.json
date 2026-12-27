@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "hkomi-transcribe-nano-ja-int8",
+      "kind": "asr",
+      "backend": "sherpa-cohere",
+      "name": "hkomi Transcribe Nano JA",
+      "description": "日本語専用",
+      "languages": ["ja"],
+      "license": "Apache-2.0",
+      "sourceUrl": "https://huggingface.co/hKomi/hkomi-transcribe-nano-ja",
+      "dir": "asr",
+      "files": [
+        {
+          "role": "encoder",
+          "name": "cohere-encoder.int8.onnx",
+          "size": 754558826,
+          "sha256": "495d298ebcbd01b75d25e4dd5475d16d6039fc236661e60bf92422d7f4e4e3cd"
+        },
+        {
+          "role": "decoder",
+          "name": "cohere-decoder.int8.onnx",
+          "size": 199935724,
+          "sha256": "0b432285072fa2fb1d547187f696cdd6fff782f959d74d7a70d281babed875b3"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "size": 223816,
+          "sha256": "bedf00e8209e227e3567f11b6cf86be3c555676abf96434f2f3113e6a1238b9b"
+        }
+      ]
+    },
+    {
+      "id": "irodori-tts-v5-small-pdd2-q8",
+      "kind": "tts",
+      "backend": "irodori-cpu",
+      "name": "Irodori-TTS v5 Small",
+      "description": "日本語専用",
+      "languages": ["ja"],
+      "license": "MIT",
+      "sourceUrl": "https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-2step",
+      "dir": "tts",
+      "files": [
+        {
+          "role": "model",
+          "name": "pdd2-q8_0.gguf",
+          "url": "https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-2step-GGUF/resolve/e74afc94f947742e59ffbbcd85f5ce6c851b72a5/Irodori-TTS-1.3B-PDD-2step-v5-Q8_0.gguf",
+          "size": 1759669920,
+          "sha256": "de80a83609274d9808ea59ddcafdf5ec6208b5e7c73aa273493a7b4250f59976"
+        }
+      ]
+    }
+  ]
+}

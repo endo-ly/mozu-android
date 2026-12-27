@@ -34,6 +34,7 @@ object MozuPrefs {
     private const val KEY_DYNAMIC_COLOR = "dynamic_color"
 
     // 音声入力 (ASR / IME)
+    private const val KEY_ASR_MODEL = "asr_model"
     private const val KEY_ASR_LANGUAGE = "asr_language"
     private const val KEY_ASR_USE_PUNCT = "asr_use_punct"
     private const val KEY_ASR_USE_ITN = "asr_use_itn"
@@ -55,8 +56,6 @@ object MozuPrefs {
     private const val KEY_TTS_CAPTION = "tts_caption"
 
     const val VOICE_NONE = "none"
-    const val DEFAULT_TTS_MODEL = "pdd2-q8_0.gguf"
-    const val DEFAULT_TTS_VOICE = "lyre.voice.gguf"
     const val DEFAULT_TTS_CAPTION = "落ち着いた自然な女性の声"
 
     private fun prefs(context: Context): SharedPreferences =
@@ -74,6 +73,12 @@ object MozuPrefs {
     }
 
     // --- 音声入力 ---
+    /** 未選択なら空文字。 */
+    fun getAsrModel(context: Context): String = prefs(context).getString(KEY_ASR_MODEL, "") ?: ""
+    fun setAsrModel(context: Context, id: String) {
+        prefs(context).edit { putString(KEY_ASR_MODEL, id) }
+    }
+
     fun getAsrLanguage(context: Context): String =
         prefs(context).getString(KEY_ASR_LANGUAGE, "ja") ?: "ja"
 
@@ -144,15 +149,15 @@ object MozuPrefs {
     }
 
     // --- 読み上げ ---
-    fun getTtsModel(context: Context): String =
-        prefs(context).getString(KEY_TTS_MODEL, DEFAULT_TTS_MODEL) ?: DEFAULT_TTS_MODEL
+    /** 未選択なら空文字。 */
+    fun getTtsModel(context: Context): String = prefs(context).getString(KEY_TTS_MODEL, "") ?: ""
 
     fun setTtsModel(context: Context, model: String) {
         prefs(context).edit { putString(KEY_TTS_MODEL, model) }
     }
 
-    fun getTtsVoice(context: Context): String =
-        prefs(context).getString(KEY_TTS_VOICE, DEFAULT_TTS_VOICE) ?: DEFAULT_TTS_VOICE
+    /** 未選択なら空文字。 */
+    fun getTtsVoice(context: Context): String = prefs(context).getString(KEY_TTS_VOICE, "") ?: ""
 
     fun setTtsVoice(context: Context, voice: String) {
         prefs(context).edit { putString(KEY_TTS_VOICE, voice) }

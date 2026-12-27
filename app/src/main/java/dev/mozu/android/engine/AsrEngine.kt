@@ -2,12 +2,10 @@ package dev.mozu.android.engine
 
 import android.content.Context
 import android.util.Log
-import com.k2fsa.sherpa.onnx.OfflineCohereTranscribeModelConfig
-import com.k2fsa.sherpa.onnx.OfflineModelConfig
-import com.k2fsa.sherpa.onnx.OfflineRecognizer
-import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import dev.mozu.android.data.MozuPrefs
-import java.io.File
+import dev.mozu.android.model.ModelKind
+import dev.mozu.android.model.ModelSpec
+import dev.mozu.android.model.ModelStore
 
 data class AsrResult(
     val text: String,
@@ -20,162 +18,98 @@ data class AsrResult(
 }
 
 /**
- * Cohere Transcribe 2.0 Nano (sherpa-onnx int8) 推論エンジン。
+ * 端末内の音声認識。モデル形式ごとの処理は AsrBackend に任せる。
  * ライフサイクル（アイドル自動解放など）は EngineManager が管理する。
  */
 object AsrEngine {
     private const val TAG = "MozuAsrEngine"
-    private const val ENCODER_FILE = "cohere-encoder.int8.onnx"
-    private const val DECODER_FILE = "cohere-decoder.int8.onnx"
-    private const val TOKENS_FILE = "tokens.txt"
+
+    private data class LoadKey(val modelId: String, val options: AsrOptions)
 
     private val lock = Any()
 
     @Volatile
-    private var recognizer: OfflineRecognizer? = null
+    private var session: AsrSession? = null
 
     @Volatile
-    private var loadedConfigKey: String? = null
+    private var loadedKey: LoadKey? = null
 
-    fun modelDir(context: Context): File =
-        File(context.applicationContext.getExternalFilesDir(null), "models/asr")
-
-    fun isModelAvailable(context: Context): Boolean {
-        val dir = modelDir(context)
-        return File(dir, ENCODER_FILE).isFile &&
-            File(dir, DECODER_FILE).isFile &&
-            File(dir, TOKENS_FILE).isFile
+    /** 選択中のモデル。未選択または未配置なら、配置済みの先頭を使う。 */
+    fun activeModel(context: Context): ModelSpec? {
+        val installed = ModelStore.installed(context, ModelKind.ASR)
+        val selected = MozuPrefs.getAsrModel(context)
+        return installed.firstOrNull { it.id == selected } ?: installed.firstOrNull()
     }
 
-    fun modelSizeBytes(context: Context): Long {
-        val dir = modelDir(context)
-        if (!dir.exists()) return 0L
-        return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-    }
+    fun isModelAvailable(context: Context): Boolean = activeModel(context) != null
 
-    fun isLoaded(): Boolean = recognizer != null
+    fun isLoaded(): Boolean = session != null
 
     fun release() {
-        synchronized(lock) {
-            releaseLocked()
-        }
+        synchronized(lock) { releaseLocked() }
     }
 
     private fun releaseLocked() {
-        if (recognizer != null) {
-            Log.i(TAG, "Cohere Transcribe 2.0 Nano をアンロードしました")
+        session?.let {
+            Log.i(TAG, "${loadedKey?.modelId} をアンロードしました")
+            runCatching { it.release() }
         }
-        recognizer?.let { runCatching { it.release() } }
-        recognizer = null
-        loadedConfigKey = null
+        session = null
+        loadedKey = null
     }
 
-    fun ensureInitialized(context: Context): Result<Unit> {
-        val language = MozuPrefs.getAsrLanguage(context)
-        val usePunct = MozuPrefs.getAsrUsePunct(context)
-        val useItn = MozuPrefs.getAsrUseItn(context)
-        val key = "$language|$usePunct|$useItn"
+    /** モデルが対応しない言語が設定されていれば、そのモデルの主言語を使う。 */
+    fun resolveLanguage(spec: ModelSpec, preferred: String): String =
+        if (preferred in spec.languages) preferred else spec.languages.first()
 
-        if (recognizer != null && loadedConfigKey == key) {
-            return Result.success(Unit)
-        }
+    fun ensureInitialized(context: Context): Result<Unit> =
+        synchronized(lock) { runCatching { openLocked(context) } }.map { }
 
-        synchronized(lock) {
-            return ensureInitializedLocked(context, language, usePunct, useItn, key)
-        }
-    }
-
-    private fun ensureInitializedLocked(
-        context: Context,
-        language: String,
-        usePunct: Boolean,
-        useItn: Boolean,
-        key: String
-    ): Result<Unit> {
-        if (recognizer != null && loadedConfigKey == key) {
-            return Result.success(Unit)
-        }
-        return runCatching {
-            releaseLocked()
-
-            val dir = modelDir(context)
-            val encoderFile = File(dir, ENCODER_FILE)
-            val decoderFile = File(dir, DECODER_FILE)
-            val tokensFile = File(dir, TOKENS_FILE)
-            if (!encoderFile.isFile || !decoderFile.isFile || !tokensFile.isFile) {
-                throw IllegalStateException("ASR モデルが見つかりません: ${dir.absolutePath}")
-            }
-
-            val t0 = System.nanoTime()
-            val config = OfflineRecognizerConfig(
-                modelConfig = OfflineModelConfig(
-                    cohereTranscribe = OfflineCohereTranscribeModelConfig(
-                        encoder = encoderFile.absolutePath,
-                        decoder = decoderFile.absolutePath,
-                        language = language,
-                        usePunct = usePunct,
-                        useItn = useItn
-                    ),
-                    tokens = tokensFile.absolutePath,
-                    numThreads = 4,
-                    debug = false,
-                    provider = "cpu"
-                )
+    private fun openLocked(context: Context): AsrSession {
+        val spec = activeModel(context)
+            ?: throw IllegalStateException("音声認識モデルがありません。設定からダウンロードしてください")
+        val key = LoadKey(
+            modelId = spec.id,
+            options = AsrOptions(
+                language = resolveLanguage(spec, MozuPrefs.getAsrLanguage(context)),
+                usePunct = MozuPrefs.getAsrUsePunct(context),
+                useItn = MozuPrefs.getAsrUseItn(context),
+                numThreads = inferenceThreads()
             )
-            recognizer = OfflineRecognizer(assetManager = null, config = config)
-            loadedConfigKey = key
-            val ms = (System.nanoTime() - t0) / 1_000_000.0
-            Log.i(TAG, "Cohere Transcribe 2.0 Nano 初期化完了 (${"%.0f".format(ms)} ms, lang=$language)")
-        }
+        )
+        session?.let { if (loadedKey == key) return it }
+        releaseLocked()
+
+        val t0 = System.nanoTime()
+        val opened = AsrBackends.get(spec.backend).open(spec, ModelStore.dir(context, spec), key.options)
+        session = opened
+        loadedKey = key
+        val ms = (System.nanoTime() - t0) / 1_000_000.0
+        Log.i(TAG, "${spec.id} 初期化完了 (${"%.0f".format(ms)} ms, lang=${key.options.language})")
+        return opened
     }
 
     fun recognizePcm16(context: Context, samples: ShortArray, sampleRate: Int = 16000): Result<AsrResult?> {
         if (samples.isEmpty()) return Result.success(null)
 
-        val language = MozuPrefs.getAsrLanguage(context)
-        val usePunct = MozuPrefs.getAsrUsePunct(context)
-        val useItn = MozuPrefs.getAsrUseItn(context)
-        val key = "$language|$usePunct|$useItn"
-
-        // ネイティブ OfflineRecognizer の解放・再初期化と競合しないようロック内で推論を実行する
+        // ネイティブ側の解放・再初期化と競合しないようロック内で推論を実行する
         synchronized(lock) {
-            val init = ensureInitializedLocked(context, language, usePunct, useItn, key)
-            if (init.isFailure) return Result.failure(init.exceptionOrNull()!!)
-
             return runCatching {
-                val rec = recognizer ?: throw IllegalStateException("ASR エンジンが未初期化です")
-                var maxAbs = 0
-                val floats = FloatArray(samples.size) { i ->
-                    val s = samples[i].toInt()
-                    val a = if (s < 0) -s else s
-                    if (a > maxAbs) maxAbs = a
-                    s / 32768.0f
-                }
+                val current = openLocked(context)
+                val floats = FloatArray(samples.size) { samples[it] / 32768.0f }
+                val durationSec = samples.size.toDouble() / sampleRate
+
+                val t0 = System.nanoTime()
+                val text = current.transcribe(floats, sampleRate).trim()
+                val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
                 Log.i(
                     TAG,
-                    "認識開始: samples=${samples.size} (${"%.2f".format(samples.size.toDouble() / sampleRate)}s), maxAmp=$maxAbs"
+                    "認識完了 (${"%.0f".format(elapsedMs)} ms / 音声 ${"%.2f".format(durationSec)} s): len=${text.length}"
                 )
-                val t0 = System.nanoTime()
-                val stream = rec.createStream()
-                val result = try {
-                    stream.acceptWaveform(floats, sampleRate)
-                    rec.decode(stream)
-                    rec.getResult(stream)
-                } finally {
-                    stream.release()
-                }
-                val elapsedMs = (System.nanoTime() - t0) / 1_000_000.0
-                val text = result.text.trim()
-                Log.i(TAG, "認識完了 (${"%.0f".format(elapsedMs)} ms): len=${text.length}, text='$text'")
-                if (text.isEmpty()) return@runCatching null
-
-                val durationSec = samples.size.toDouble() / sampleRate
-                AsrResult(
-                    text = text,
-                    durationSec = durationSec,
-                    elapsedMs = elapsedMs
-                )
+                if (text.isEmpty()) null else AsrResult(text, durationSec, elapsedMs)
             }
         }
     }
 }
+
+internal fun inferenceThreads(): Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)

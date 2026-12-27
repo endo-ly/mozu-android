@@ -71,7 +71,7 @@ fun VoiceCloneDialog(
     var sourceWavFile by remember { mutableStateOf<File?>(null) }
     var sourceLabel by remember { mutableStateOf<String?>(null) }
     var micLevel by remember { mutableFloatStateOf(0f) }
-    var statusMsg by remember { mutableStateOf("マイクで 5〜15 秒録音するか、端末内の WAV ファイルを選んでください。") }
+    var statusMsg by remember { mutableStateOf("マイクで 5〜15 秒録音するか、端末内の WAV ファイルを選んでください。自分の声か、本人の同意を得た声だけを使ってください。") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val stopFlag = remember { AtomicBoolean(false) }

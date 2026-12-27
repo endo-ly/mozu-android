@@ -1,0 +1,51 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check version
+        run: |
+          version=$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "タグと versionName ($version) が一致しません"; exit 1; }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Test
+        run: bash ./gradlew testDebugUnitTest lintDebug
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MOZU_KEYSTORE_BASE64 }}
+          MOZU_KEYSTORE_PASSWORD: ${{ secrets.MOZU_KEYSTORE_PASSWORD }}
+          MOZU_KEY_ALIAS: ${{ secrets.MOZU_KEY_ALIAS }}
+          MOZU_KEY_PASSWORD: ${{ secrets.MOZU_KEY_PASSWORD }}
+          MOZU_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "署名鍵の Secrets が未設定です"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$MOZU_KEYSTORE_FILE"
+          trap 'rm -f "$MOZU_KEYSTORE_FILE"' EXIT
+          bash ./gradlew assembleRelease
+      - name: Verify and package
+        run: |
+          mkdir dist
+          apk="mozu-android-$GITHUB_REF_NAME.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/$apk"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "dist/$apk"
+          cd dist && sha256sum "$apk" > "$apk.sha256"
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes

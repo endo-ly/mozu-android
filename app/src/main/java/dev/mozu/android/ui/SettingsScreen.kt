@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,7 +35,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Spellcheck
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -73,7 +70,6 @@ import dev.mozu.android.BuildConfig
 import dev.mozu.android.data.AsrMode
 import dev.mozu.android.data.MozuPrefs
 import dev.mozu.android.data.TtsDecoder
-import dev.mozu.android.engine.AsrEngine
 import dev.mozu.android.engine.EngineManager
 import dev.mozu.android.engine.RemoteAsrClient
 import dev.mozu.android.engine.TtsEngine
@@ -114,14 +110,6 @@ private val DECODER_OPTIONS = listOf(
     DecoderOption(TtsDecoder.W768_48K, "w768-48k", "48kHz · 最高音質（生成に時間がかかります）")
 )
 
-private data class ModelStorageInfo(
-    val asrAvailable: Boolean = false,
-    val asrGb: Double = 0.0,
-    val ttsModelName: String? = null,
-    val ttsGb: Double = 0.0,
-    val hasFastDecoder: Boolean = false
-)
-
 private data class OsIntegrationState(
     val hasMic: Boolean = false,
     val isImeEnabled: Boolean = false,
@@ -144,7 +132,8 @@ fun SettingsScreen(
 
     var osState by remember { mutableStateOf(OsIntegrationState()) }
     var osExpanded by remember { mutableStateOf(false) }
-    var modelInfo by remember { mutableStateOf(ModelStorageInfo()) }
+    var hasFastDecoder by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
 
     var idleMins by remember { mutableIntStateOf(MozuPrefs.getIdleTimeoutMins(context)) }
     var autoStart by remember { mutableStateOf(MozuPrefs.getImeAutoStart(context)) }
@@ -167,12 +156,12 @@ fun SettingsScreen(
     val asrSegments = remember {
         ASR_MODE_OPTIONS.map { SegmentItem(it.mode, it.label) }
     }
-    val decoderSegments = remember(modelInfo.hasFastDecoder) {
+    val decoderSegments = remember(hasFastDecoder) {
         DECODER_OPTIONS.map {
             SegmentItem(
                 value = it.decoder,
                 label = it.label,
-                enabled = it.decoder != TtsDecoder.FAST_24K || modelInfo.hasFastDecoder
+                enabled = it.decoder != TtsDecoder.FAST_24K || hasFastDecoder
             )
         }
     }
@@ -180,16 +169,12 @@ fun SettingsScreen(
     fun refreshScreenState() {
         scope.launch(Dispatchers.IO) {
             val os = queryOsIntegration(context)
-            val info = ModelStorageInfo(
-                asrAvailable = AsrEngine.isModelAvailable(context),
-                asrGb = AsrEngine.modelSizeBytes(context) / (1024.0 * 1024.0 * 1024.0),
-                ttsModelName = TtsEngine.resolveModelName(context),
-                ttsGb = TtsEngine.modelSizeBytes(context) / (1024.0 * 1024.0 * 1024.0),
-                hasFastDecoder = TtsEngine.hasFastDecoder(context)
-            )
+            val fast = TtsEngine.hasFastDecoder(context)
+            val effective = TtsEngine.effectiveDecoder(context)
             withContext(Dispatchers.Main) {
                 osState = os
-                modelInfo = info
+                hasFastDecoder = fast
+                decoder = effective
             }
         }
     }
@@ -220,6 +205,8 @@ fun SettingsScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        item(key = "section_models") { ModelSection(onChanged = ::refreshScreenState) }
+
         // 1. 音声入力（ASR / 音声キーボード）
         item(key = "section_asr") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -518,58 +505,12 @@ fun SettingsScreen(
             }
         }
 
-        // 3. 使用中のモデルとメモリ
+        // 3. メモリ
         }
-        item(key = "section_models") {
+        item(key = "section_memory") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel("使用中のモデルとメモリ")
+            SectionLabel("メモリ")
             MozuCard(verticalSpacing = 14.dp) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Storage,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp).padding(top = 2.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = "音声認識（ASR）",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = if (modelInfo.asrAvailable) {
-                                    "hKomi/hkomi-transcribe-nano-ja (INT8 ONNX · ${"%.2f".format(modelInfo.asrGb)} GB)"
-                                } else {
-                                    "未配置"
-                                },
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "音声合成（TTS）",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = if (modelInfo.ttsModelName != null) {
-                                    "${modelInfo.ttsModelName} · decoder: ${decoder.storageKey} (${"%.2f".format(modelInfo.ttsGb)} GB)"
-                                } else {
-                                    "未配置"
-                                },
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-
-                    MozuDivider()
-
                     val anyLoaded = snapshot.asrLoaded || snapshot.ttsRunning
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -777,10 +718,12 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = { showLicenses = true }) { Text("ライセンス") }
             }
         }
     }
+
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
 }
 
 /**

@@ -394,7 +394,7 @@ class VoiceImeService : InputMethodService() {
         if (!EngineManager.isAsrAvailable(this)) {
             updateUi(
                 status = "音声認識未設定",
-                preview = "モデルを配置するかリモート URL を設定してください",
+                preview = "Mozu の設定でモデルをダウンロードしてください",
                 showOpenApp = true,
                 recording = false
             )

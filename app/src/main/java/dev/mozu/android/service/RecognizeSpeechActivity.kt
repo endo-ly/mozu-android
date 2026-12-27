@@ -88,7 +88,7 @@ class RecognizeSpeechActivity : ComponentActivity() {
                         return@LaunchedEffect
                     }
                     if (!EngineManager.isAsrAvailable(this@RecognizeSpeechActivity)) {
-                        errorMsg = "音声認識モデルまたはリモート URL を設定してください"
+                        errorMsg = "Mozu アプリの設定で音声認識モデルをダウンロードしてください"
                         return@LaunchedEffect
                     }
 

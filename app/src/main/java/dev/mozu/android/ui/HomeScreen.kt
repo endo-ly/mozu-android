@@ -97,7 +97,7 @@ fun HomeScreen() {
     var asrAvailable by remember { mutableStateOf(false) }
     var ttsAvailable by remember { mutableStateOf(false) }
     var activeVoiceName by remember {
-        mutableStateOf(TtsEngine.formatVoiceDisplayName(MozuPrefs.getTtsVoice(context)))
+        mutableStateOf(TtsEngine.formatVoiceDisplayName(TtsEngine.activeVoice(context)))
     }
 
     // ボイスパッド状態
@@ -113,7 +113,7 @@ fun HomeScreen() {
     fun refreshCapabilities() {
         hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
-        activeVoiceName = TtsEngine.formatVoiceDisplayName(MozuPrefs.getTtsVoice(context))
+        activeVoiceName = TtsEngine.formatVoiceDisplayName(TtsEngine.activeVoice(context))
         EngineManager.refreshSnapshot()
         scope.launch(Dispatchers.IO) {
             val asrOk = EngineManager.isAsrAvailable(context)
@@ -432,7 +432,7 @@ fun HomeScreen() {
                 text = statusCaption ?: if (asrAvailable) {
                     "タップして話すと、話し終わりを自動検出して文字にします"
                 } else {
-                    "音声認識モデルが見つかりません（設定で状態を確認）"
+                    "音声認識モデルがありません（設定からダウンロードできます）"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
