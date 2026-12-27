@@ -41,8 +41,8 @@ Android 端末単体・オフラインで動作する音声入力（ASR）と音
 
 - **OS**: Android 9.0（API 28）以上
 - **CPU アーキテクチャ**: `arm64-v8a`
-- **ストレージ**: 配置する ASR / TTS モデル分の空き容量（目安: 1〜2 GB 程度）
-- **権限**: `RECORD_AUDIO`（音声入力・ボイスクローン録音）、`INTERNET`（ローカル TTS サーバー `127.0.0.1` および任意のリモート ASR 利用時）
+- **ストレージ**: 配置する ASR / TTS モデル分の空き容量（目安: 1〜3 GB 程度）
+- **権限**: `RECORD_AUDIO`（音声入力・ボイスクローン録音）、`INTERNET`（モデルのダウンロード、ローカル TTS サーバー `127.0.0.1`、任意のリモート ASR）
 
 ---
 
@@ -73,28 +73,41 @@ Windows PowerShell では付属のヘルパースクリプトも利用できま�
 
 > `MOZU_ADB_DEVICE` 環境変数を設定しておくと `-Device` の指定を省略できます。
 
-### 2. モデルファイルの配置
+### 2. モデルのダウンロード
 
-現在、モデルファイルは APK に同梱されていません。端末のアプリ専用外部ストレージへ手動で配置してください（リモート ASR のみを使う場合、ASR モデルの配置は不要です）。
+アプリの **設定 → モデル** からダウンロードします。リモート ASR だけを使う場合、音声認識モデルは不要です。
 
-- **ASR モデル配置先**
-  ```text
-  /sdcard/Android/data/dev.mozu.android/files/models/asr/
-  ├─ cohere-encoder.int8.onnx
-  ├─ cohere-decoder.int8.onnx
-  └─ tokens.txt
-  ```
-- **TTS モデル配置先**
-  ```text
-  /sdcard/Android/data/dev.mozu.android/files/models/tts/
-  ├─ pdd2-q8_0.gguf                  # 本体モデル（任意の .gguf）
-  ├─ voices/
-  │  └─ *.voice.gguf                 # 音声プロファイル（任意・アプリ内生成可）
-  └─ cache/
-     └─ Aratako--Semantic-DACVAE-Japanese-32dim-Fast-Decoder/
-        └─ 33e334342605e2ae3374aea0a0da0b47a51da34c9f883fe07278762a8584db35/
-           └─ fast-24k.gguf          # fast-24k デコーダーを使う場合
-  ```
+| 用途 | モデル | サイズ | 入手方法 |
+|---|---|---|---|
+| 音声認識 | [hkomi-transcribe-nano-ja](https://huggingface.co/hKomi/hkomi-transcribe-nano-ja) INT8 | 0.95 GB | 変換版の公開準備中。現在は手動配置 |
+| 音声合成 | [Irodori-TTS v5 Small PDD 2-step](https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-2step) Q8_0 | 1.76 GB | アプリ内 |
+
+<details>
+<summary>手動で配置する場合</summary>
+
+ADB などで、アプリ専用の外部ストレージへ置きます。日本語用の音声認識モデルは `scripts/export-asr-model.ps1` で作れます。
+
+```text
+/sdcard/Android/data/dev.mozu.android/files/models/
+├─ asr/                             # hkomi-transcribe-nano-ja
+│  ├─ cohere-encoder.int8.onnx
+│  ├─ cohere-decoder.int8.onnx
+│  └─ tokens.txt
+└─ tts/
+   ├─ pdd2-q8_0.gguf                # 任意の Irodori-TTS v5 の .gguf
+   ├─ voices/*.voice.gguf           # 声のプロファイル（アプリ内で作成可）
+   └─ cache/                        # 任意: `irodori-cpu pull fast-24k` で作った fast-24k デコーダー
+      └─ Aratako--Semantic-DACVAE-Japanese-32dim-Fast-Decoder/
+         └─ 33e334342605e2ae3374aea0a0da0b47a51da34c9f883fe07278762a8584db35/
+            └─ fast-24k.gguf
+```
+
+`fast-24k` がない場合は、モデル内蔵の `w384-48k` デコーダーを使います。
+</details>
+
+### モデルの追加
+
+対応モデルは [`model_catalog.json`](app/src/main/assets/model_catalog.json) で定義しています。同じ形式のモデルなら追記だけで増やせます。新しい形式に対応するには、`AsrBackend` または `TtsBackend` を実装します。
 
 ### 3. Android OS 連携の設定
 
@@ -110,7 +123,7 @@ Windows PowerShell では付属のヘルパースクリプトも利用できま�
 ## 技術スタック・プロジェクト構成
 
 - **言語 / UI**: Kotlin 2.2, Jetpack Compose, Material 3（Dynamic Color 対応）
-- **ASR 推論**: `sherpa-onnx`（Cohere Transcribe 2.0 Nano / INT8 ONNX）
+- **ASR 推論**: `sherpa-onnx`（Cohere Transcribe 2.0 Nano 系 / INT8 ONNX）
 - **TTS 推論**: `libirodori_cpu.so`（ローカル HTTP サーバー経由で PCM16 音声合成）
 - **最小 / ターゲット SDK**: minSdk 28 / compileSdk & targetSdk 36
 
@@ -120,11 +133,19 @@ app/src/main/java/dev/mozu/android/
 ├─ MainActivity.kt               # ホーム / ボイス / 設定の 3 タブ構成
 ├─ data/
 │  └─ MozuPrefs.kt               # SharedPreferences 設定ストア（AsrMode / TtsDecoder）
+├─ model/
+│  ├─ ModelCatalog.kt            # 対応モデルの定義（assets/model_catalog.json）
+│  ├─ ModelStore.kt              # モデルの配置場所・有無・削除
+│  ├─ FileDownloader.kt          # 再開と SHA-256 検証つきダウンロード
+│  └─ ModelDownloadService.kt    # ダウンロード用フォアグラウンドサービス
 ├─ engine/
 │  ├─ EngineManager.kt           # ライフサイクル・アイドル自動解放・ローカル/リモート切替
-│  ├─ AsrEngine.kt               # sherpa-onnx ローカル ASR 推論
+│  ├─ AsrEngine.kt               # ローカル ASR の読み込み・排他制御
+│  ├─ AsrBackend.kt              # ASR 形式ごとの実装（sherpa-onnx）
 │  ├─ RemoteAsrClient.kt         # OpenAI 互換 Audio Transcriptions API クライアント
-│  ├─ TtsEngine.kt               # Irodori CPU プロセス管理・合成・ボイス管理
+│  ├─ TtsEngine.kt               # TTS モデルとボイスの管理
+│  ├─ TtsBackend.kt              # TTS 実装のインターフェース
+│  ├─ IrodoriTtsBackend.kt       # irodori-cpu のプロセス管理・合成
 │  ├─ AudioPlayback.kt           # AudioTrack (MODE_STREAM) PCM16 再生
 │  ├─ AudioRecorder.kt           # AudioRecord 生成ファクトリ
 │  ├─ VoiceActivityDetector.kt   # プリロール付き VAD ステートマシン
@@ -143,19 +164,23 @@ app/src/main/java/dev/mozu/android/
    ├─ Components.kt              # 共通 M3 コンポーネント・波形ビジュアライザ
    ├─ HomeScreen.kt              # ボイスパッド（音声入力・編集・読み上げ）
    ├─ VoicesScreen.kt            # ボイス一覧・試聴・スタイル・話速設定
+   ├─ ModelSection.kt            # モデルのダウンロード・切替・削除
+   ├─ LicensesDialog.kt          # ライセンス表示
    ├─ SettingsScreen.kt          # ASR / TTS / メモリ / OS 連携 / 外観設定
    └─ VoiceCloneDialog.kt        # マイク録音・WAV からのボイス作成ダイアログ
 ```
 
 ---
 
-## 現在の制約・今後の予定
+## プライバシー
 
-- **モデル配布**: アプリ内からのモデルダウンロード機能（SHA-256 検証・レジューム・削除 UI）は未実装のため、現在は手動配置が必要です。
-- **リリースビルド**: 公開向けのリリース署名設定および同梱ネイティブライブラリ・モデルのライセンス整理は今後対応予定です。
+標準の設定では、音声と文章を端末の外へ送信しません。リモート ASR を選んだ場合だけ、指定したサーバーへ音声を送信します。詳しくは [PRIVACY.md](PRIVACY.md) をご覧ください。
+
 
 ---
 
 ## ライセンス
 
-リポジトリ公開にあわせてライセンスファイル（`LICENSE`）を追加予定です。利用する音声認識・音声合成モデルおよびネイティブライブラリ（`sherpa-onnx`、`irodori-cpu` 等）については、それぞれの配布元ライセンスに従ってください。
+[MIT](LICENSE-MIT) または [Apache-2.0](LICENSE-APACHE) のデュアルライセンスです。
+
+同梱ソフトウェアとモデルには、それぞれのライセンスが適用されます。[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) をご覧ください。リリース手順は [docs/release.md](docs/release.md) にあります。
