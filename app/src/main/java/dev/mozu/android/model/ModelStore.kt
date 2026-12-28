@@ -1,31 +1,29 @@
 package dev.mozu.android.model
 
-import android.content.Context
 import java.io.File
 
-/** 端末内のモデルファイルの場所と有無を扱う。 */
-object ModelStore {
-    fun root(context: Context): File =
-        File(context.applicationContext.getExternalFilesDir(null), "models")
+/** 対応モデルの一覧と、端末内のモデルファイルの場所や有無を扱う。 */
+class ModelStore(private val root: File, val catalog: List<ModelSpec>) {
+    /** 声や、カタログにない手動配置のモデルも置く場所。 */
+    val ttsDir = File(root, "tts")
 
-    fun dir(context: Context, spec: ModelSpec): File = File(root(context), spec.dir)
+    fun find(id: String): ModelSpec? = catalog.firstOrNull { it.id == id }
 
-    fun isInstalled(context: Context, spec: ModelSpec): Boolean = isInstalled(root(context), spec)
+    fun dir(spec: ModelSpec): File = File(root, spec.dir)
 
     /** ダウンロード中のファイルは別名なので、全ファイルがあれば検証まで済んでいる。 */
-    fun isInstalled(root: File, spec: ModelSpec): Boolean =
-        spec.files.all { File(File(root, spec.dir), it.name).isFile }
+    fun isInstalled(spec: ModelSpec): Boolean = spec.files.all { File(dir(spec), it.name).isFile }
 
-    fun installed(context: Context, kind: ModelKind): List<ModelSpec> =
-        ModelCatalog.models(context, kind).filter { isInstalled(context, it) }
+    fun installed(kind: ModelKind): List<ModelSpec> = catalog.filter {
+        it.kind == kind &&
+            isInstalled(it)
+    }
 
     /** 定義されたファイルだけを消す。同じフォルダーの声や他のモデルには触れない。 */
-    fun delete(root: File, spec: ModelSpec): Boolean {
-        val dir = File(root, spec.dir)
-        return spec.files
-            .flatMap { listOf(File(dir, it.name), FileDownloader.partFile(File(dir, it.name))) }
-            .filter { it.exists() }
-            .map { it.delete() }
-            .all { it }
-    }
+    fun delete(spec: ModelSpec): Boolean = spec.files
+        .map { File(dir(spec), it.name) }
+        .flatMap { listOf(it, FileDownloader.partFile(it)) }
+        .filter { it.exists() }
+        .map { it.delete() }
+        .all { it }
 }

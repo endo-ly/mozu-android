@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import dev.mozu.android.R
 
 class GetSampleTextActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -11,7 +12,7 @@ class GetSampleTextActivity : Activity() {
         val result = Intent().apply {
             putExtra(
                 TextToSpeech.Engine.EXTRA_SAMPLE_TEXT,
-                "こんにちは。モズの日本語読み上げテストです。"
+                getString(R.string.tts_sample_text),
             )
         }
         setResult(RESULT_OK, result)

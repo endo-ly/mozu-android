@@ -1,20 +1,22 @@
 package dev.mozu.android.model
 
-import dev.mozu.android.engine.AsrBackends
-import dev.mozu.android.engine.AsrEngine
+import dev.mozu.android.asr.AsrBackends
+import dev.mozu.android.asr.AsrEngine
+import dev.mozu.android.tts.TtsBackends
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 class ModelCatalogTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
     private val models = ModelCatalog.parse(File("src/main/assets/model_catalog.json").readText())
+    private val store by lazy { ModelStore(tmp.root, models) }
 
     private fun install(spec: ModelSpec) = spec.files.forEach {
         File(File(tmp.root, spec.dir).apply { mkdirs() }, it.name).writeText("x")
@@ -33,7 +35,7 @@ class ModelCatalogTest {
                     listOf("encoder", "decoder", "tokens").forEach { m.fileName(it) }
                 }
                 ModelKind.TTS -> {
-                    assertEquals("irodori-cpu", m.backend)
+                    assertTrue(m.backend, m.backend in TtsBackends.ids)
                     m.fileName("model")
                 }
             }
@@ -41,7 +43,12 @@ class ModelCatalogTest {
                 assertTrue(f.size > 0)
                 assertTrue(f.sha256.matches(Regex("[0-9a-f]{64}")))
                 // 差し替わらないよう、リビジョンを固定した HTTPS の URL だけを許す
-                f.url?.let { assertTrue(it, it.matches(Regex("https://huggingface\\.co/.+/resolve/[0-9a-f]{40}/.+"))) }
+                f.url?.let {
+                    assertTrue(
+                        it,
+                        it.matches(Regex("https://huggingface\\.co/.+/resolve/[0-9a-f]{40}/.+")),
+                    )
+                }
             }
         }
     }
@@ -58,22 +65,27 @@ class ModelCatalogTest {
     fun partialDownloadIsNotInstalled() {
         val spec = models.first { it.files.size > 1 }
         install(spec)
-        assertTrue(ModelStore.isInstalled(tmp.root, spec))
+        assertTrue(store.isInstalled(spec))
         val last = File(File(tmp.root, spec.dir), spec.files.last().name)
         assertTrue(last.renameTo(FileDownloader.partFile(last)))
-        assertFalse(ModelStore.isInstalled(tmp.root, spec))
+        assertFalse(store.isInstalled(spec))
     }
 
     @Test
     fun deleteKeepsOtherFiles() {
         models.forEach(::install)
-        val voice = File(tmp.root, "tts/voices/a.voice.gguf").apply { parentFile!!.mkdirs(); writeText("v") }
+        val voice = File(tmp.root, "tts/voices/a.voice.gguf").apply {
+            parentFile!!.mkdirs()
+            writeText("v")
+        }
         val tts = models.first { it.kind == ModelKind.TTS }
         val flatAsr = models.first { it.dir == "asr" }
-        assertTrue(ModelStore.delete(tmp.root, tts))
-        assertTrue(ModelStore.delete(tmp.root, flatAsr))
-        assertFalse(ModelStore.isInstalled(tmp.root, tts))
+        assertTrue(store.delete(tts))
+        assertTrue(store.delete(flatAsr))
+        assertFalse(store.isInstalled(tts))
         assertTrue(voice.isFile)
-        models.filter { it != tts && it != flatAsr }.forEach { assertTrue(ModelStore.isInstalled(tmp.root, it)) }
+        models.filter {
+            it != tts && it != flatAsr
+        }.forEach { assertTrue(store.isInstalled(it)) }
     }
 }

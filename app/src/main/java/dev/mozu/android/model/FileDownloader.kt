@@ -9,10 +9,7 @@ import java.security.MessageDigest
 import java.util.concurrent.CancellationException
 
 /** 途中から再開でき、サイズと SHA-256 を確かめてから正式な名前にするダウンローダー。 */
-class FileDownloader(
-    private val maxAttempts: Int = 5,
-    private val retryDelayMs: Long = 2_000L
-) {
+class FileDownloader(private val maxAttempts: Int = 5, private val retryDelayMs: Long = 2_000L) {
     class PermanentException(message: String) : IOException(message)
 
     fun download(
@@ -21,7 +18,7 @@ class FileDownloader(
         size: Long,
         sha256: String,
         isCancelled: () -> Boolean = { false },
-        onProgress: (Long) -> Unit = {}
+        onProgress: (Long) -> Unit = {},
     ) {
         val part = partFile(dest)
         dest.parentFile?.mkdirs()
@@ -56,7 +53,7 @@ class FileDownloader(
         part: File,
         size: Long,
         isCancelled: () -> Boolean,
-        onProgress: (Long) -> Unit
+        onProgress: (Long) -> Unit,
     ) {
         checkCancelled(isCancelled)
         val offset = part.length()
@@ -71,14 +68,18 @@ class FileDownloader(
             val code = conn.responseCode
             val append = when {
                 code == HttpURLConnection.HTTP_PARTIAL -> {
-                    if (conn.getHeaderField("Content-Range")?.startsWith("bytes $offset-") != true) {
+                    if (conn.getHeaderField("Content-Range")?.startsWith("bytes $offset-") !=
+                        true
+                    ) {
                         part.delete()
                         throw IOException("サーバーが想定外の範囲を返しました")
                     }
                     true
                 }
                 code == HttpURLConnection.HTTP_OK -> false
-                code == 408 || code == 429 || code >= 500 -> throw IOException("サーバーエラー（HTTP $code）")
+                code == 408 || code == 429 || code >= 500 -> throw IOException(
+                    "サーバーエラー（HTTP $code）",
+                )
                 else -> throw PermanentException("ダウンロードできません（HTTP $code）")
             }
             var done = if (append) offset else 0L

@@ -6,8 +6,8 @@ import android.speech.tts.SynthesisRequest
 import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
 import android.util.Log
-import dev.mozu.android.engine.EngineManager
-import dev.mozu.android.engine.WavEncoder
+import dev.mozu.android.audio.WavEncoder
+import dev.mozu.android.container
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -21,16 +21,13 @@ class MozuTtsService : TextToSpeechService() {
 
     private val stopped = AtomicBoolean(false)
 
-    override fun onCreate() {
-        super.onCreate()
-        EngineManager.init(this)
-    }
-
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
         val l = lang?.lowercase().orEmpty()
         return when {
             l == "jpn" || l == "ja" -> {
-                if (country.equals("JPN", ignoreCase = true) || country.equals("JP", ignoreCase = true)) {
+                if (country.equals("JPN", ignoreCase = true) ||
+                    country.equals("JP", ignoreCase = true)
+                ) {
                     TextToSpeech.LANG_COUNTRY_AVAILABLE
                 } else {
                     TextToSpeech.LANG_AVAILABLE
@@ -61,7 +58,7 @@ class MozuTtsService : TextToSpeechService() {
         }
 
         val requestRate = (request.speechRate / 100.0f).coerceIn(0.5f, 2.0f)
-        val res = EngineManager.synthesizePcm16(this, text, speedMultiplier = requestRate)
+        val res = container.engines.synthesizePcm16(text, speedMultiplier = requestRate)
         if (res.isFailure) {
             Log.e(TAG, "TTS 合成失敗", res.exceptionOrNull())
             callback.error()
@@ -81,7 +78,9 @@ class MozuTtsService : TextToSpeechService() {
 
         Log.i(
             TAG,
-            "合成完了: ${"%.0f".format(tts.elapsedMs)}ms / 音声 ${"%.2f".format(tts.durationSec)}s (RTFx ${"%.2f".format(tts.rtfx)})"
+            "合成完了: ${"%.0f".format(
+                tts.elapsedMs,
+            )}ms / 音声 ${"%.2f".format(tts.durationSec)}s (RTFx ${"%.2f".format(tts.rtfx)})",
         )
 
         callback.start(tts.sampleRate, AudioFormat.ENCODING_PCM_16BIT, 1)

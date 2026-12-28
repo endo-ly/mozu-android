@@ -1,115 +1,101 @@
+<#
+.SYNOPSIS
+Checks the app, and runs it on a device.
+
+.PARAMETER Device
+Serial from "adb devices", or "host:port" for wireless ADB.
+Can be omitted when MOZU_ADB_DEVICE is set, or when exactly one device is connected.
+
+.EXAMPLE
+.\scripts\dev.ps1 -Action run -Device 192.168.0.10:5555
+#>
 [CmdletBinding()]
 param(
-    [ValidateSet("build", "install", "launch", "run", "verify", "wake", "log", "uninstall")]
+    [ValidateSet("check", "run", "verify", "log")]
     [string]$Action = "run",
-    [string]$Device = $env:MOZU_ADB_DEVICE,
-    [string]$Package = "dev.mozu.android",
-    [string]$Activity = ".MainActivity"
+    [string]$Device = $env:MOZU_ADB_DEVICE
 )
 
 $ErrorActionPreference = "Stop"
 
+$Package = "dev.mozu.android"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $SdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
-$env:ANDROID_HOME = $SdkRoot
-$Adb = Join-Path $SdkRoot "platform-tools\adb.exe"
-$Apk = Join-Path $ProjectRoot "app\build\outputs\apk\debug\app-debug.apk"
-$VerifyDir = Join-Path $ProjectRoot "build\verify"
+$Adb = "$SdkRoot\platform-tools\adb.exe"
 
-function Get-AdbArgs {
-    if ($Device) { return @("-s", $Device) }
-    return @()
+function Invoke-Gradle([string[]]$Tasks) {
+    & "$ProjectRoot\gradlew.bat" -p $ProjectRoot @Tasks
+    if ($LASTEXITCODE -ne 0) { throw "Gradle failed (exit $LASTEXITCODE)" }
+}
+
+# Without -s, adb itself picks the only device, or fails when there are none or several.
+function Invoke-Adb([string[]]$Arguments) {
+    # Windows PowerShell turns redirected stderr into a terminating error under "Stop".
+    $ErrorActionPreference = "Continue"
+    $target = if ($Device) { @("-s", $Device) } else { @() }
+    $output = (& $Adb @target @Arguments 2>&1 | ForEach-Object { "$_" }) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw "adb $($Arguments -join ' ') failed: $output" }
+    $output
 }
 
 function Connect-Device {
-    if ($Device -and $Device -match ":") {
-        & $Adb connect $Device | Out-Null
+    if ($Device -like "*:*") { & $Adb connect $Device | Out-Host }
+    Invoke-Adb @("shell", "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard") | Out-Null
+    # The display can take several seconds to turn on over wireless ADB.
+    foreach ($attempt in 1..10) {
+        if ((Invoke-Adb @("shell", "dumpsys display")) -match "mState=ON") { return }
+        Start-Sleep -Seconds 1
     }
-    $adbArgs = Get-AdbArgs
-    $state = (& $Adb @adbArgs get-state 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or $state -ne "device") {
-        $target = if ($Device) { $Device } else { "(default USB/ADB device)" }
-        throw "ADB device '$target' is not ready: $state (Pass -Device <serial|ip:port> or set MOZU_ADB_DEVICE)"
+    throw "The display did not turn on"
+}
+
+function Show-Log([string]$Level) {
+    $appPid = Invoke-Adb @("shell", "pidof -s $Package || true")
+    if ($appPid) {
+        Invoke-Adb @("logcat", "-d", "-t", "200", "--pid=$appPid", "*:$Level") | Out-Host
+    } else {
+        Write-Host "$Package is not running. Latest crashes of all apps:" -ForegroundColor Yellow
+        Invoke-Adb @("logcat", "-d", "-t", "60", "-b", "crash") | Out-Host
     }
 }
 
-function Wake-Device {
-    $adbArgs = Get-AdbArgs
-    & $Adb @adbArgs shell input keyevent KEYCODE_WAKEUP | Out-Null
-    Start-Sleep -Milliseconds 300
-    & $Adb @adbArgs shell wm dismiss-keyguard | Out-Null
-    Start-Sleep -Milliseconds 300
-}
-
-function Invoke-Build {
-    Push-Location $ProjectRoot
-    try {
-        & .\gradlew.bat assembleDebug
-        if ($LASTEXITCODE -ne 0) { throw "Gradle build failed (exit $LASTEXITCODE)" }
-    } finally {
-        Pop-Location
-    }
-    if (-not (Test-Path $Apk)) { throw "APK not found: $Apk" }
-    Write-Host "Built APK: $Apk" -ForegroundColor Green
-}
-
-function Invoke-Install {
+function Invoke-Run {
+    Invoke-Gradle @("assembleDebug")
     Connect-Device
-    Wake-Device
-    $adbArgs = Get-AdbArgs
-    $prevRec = (& $Adb @adbArgs shell settings get secure voice_recognition_service 2>$null | Out-String).Trim()
-    $target = if ($Device) { $Device } else { "default device" }
-    Write-Host "Installing $Package to $target..." -ForegroundColor Cyan
-    & $Adb @adbArgs install -r $Apk | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "adb install failed (exit $LASTEXITCODE)" }
-    if ($prevRec -like "$Package/*") {
-        & $Adb @adbArgs shell settings put secure voice_recognition_service $prevRec | Out-Null
+    Write-Host "Installing. Approve the installation on the device if asked." -ForegroundColor Cyan
+    # Some devices reset the default speech recognizer whenever its app is updated.
+    $recognizer = (Invoke-Adb @("shell", "settings get secure voice_recognition_service")).Trim()
+    Invoke-Adb @("install", "-r", "$ProjectRoot\app\build\outputs\apk\debug\app-debug.apk") | Out-Host
+    if ($recognizer -like "$Package/*") {
+        Invoke-Adb @("shell", "settings put secure voice_recognition_service $recognizer") | Out-Null
     }
-}
-
-function Invoke-Launch {
-    Connect-Device
-    Wake-Device
-    $adbArgs = Get-AdbArgs
-    & $Adb @adbArgs shell am start -W -n "$Package/$Activity" | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "am start failed (exit $LASTEXITCODE)" }
+    $result = Invoke-Adb @("shell", "am start -W -n $Package/.MainActivity")
+    $result | Out-Host
+    # am can report an error and still exit 0.
+    if ($result -notmatch "(?m)^Status: ok") { throw "Launch failed" }
 }
 
 function Invoke-Verify {
+    $screenshot = "$ProjectRoot\build\verify\screen.png"
+    # Never let a previous screenshot pass as this run's result.
+    Remove-Item $screenshot -ErrorAction Ignore
+    New-Item -ItemType Directory -Force (Split-Path $screenshot) | Out-Null
+
     Connect-Device
-    Wake-Device
-    $adbArgs = Get-AdbArgs
-    New-Item -ItemType Directory -Force -Path $VerifyDir | Out-Null
-    $pngPath = Join-Path $VerifyDir "screen.png"
-    $xmlPath = Join-Path $VerifyDir "ui.xml"
-
-    & $Adb @adbArgs shell screencap -p /sdcard/verify_screen.png
-    & $Adb @adbArgs pull /sdcard/verify_screen.png $pngPath | Out-Null
-    & $Adb @adbArgs shell rm -f /sdcard/verify_screen.png
-
-    $prevPref = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    & $Adb @adbArgs shell uiautomator dump /sdcard/verify_ui.xml 2>$null | Out-Null
-    $ErrorActionPreference = $prevPref
-    & $Adb @adbArgs pull /sdcard/verify_ui.xml $xmlPath | Out-Null
-    & $Adb @adbArgs shell rm -f /sdcard/verify_ui.xml
-
-    if (-not (Test-Path $pngPath)) { throw "Failed to capture screenshot" }
-    Write-Host "Screenshot: $pngPath" -ForegroundColor Green
-    if (Test-Path $xmlPath) { Write-Host "UI Dump:    $xmlPath" -ForegroundColor Green }
-
-    Write-Host "=== Recent AndroidRuntime / App Errors ===" -ForegroundColor Cyan
-    $errors = & $Adb @adbArgs logcat -d -t 80 AndroidRuntime:E "$Package`:V" *:S
-    if ($errors) { $errors | Out-Host } else { Write-Host "(none)" }
+    Show-Log "E"
+    $activities = Invoke-Adb @("shell", "dumpsys activity activities")
+    if ($activities -notmatch "ResumedActivity.* $([regex]::Escape($Package))/") {
+        throw "$Package is not on screen"
+    }
+    Invoke-Adb @("shell", "screencap -p /sdcard/verify_screen.png") | Out-Null
+    Invoke-Adb @("pull", "/sdcard/verify_screen.png", $screenshot) | Out-Null
+    Invoke-Adb @("shell", "rm /sdcard/verify_screen.png") | Out-Null
+    Write-Host "Screenshot: $screenshot" -ForegroundColor Green
 }
 
 switch ($Action) {
-    "build"     { Invoke-Build }
-    "install"   { Invoke-Install }
-    "launch"    { Invoke-Launch }
-    "run"       { Invoke-Build; Invoke-Install; Invoke-Launch }
-    "verify"    { Invoke-Verify }
-    "wake"      { Connect-Device; Wake-Device; Write-Host "Device awake & unlocked." -ForegroundColor Green }
-    "log"       { Connect-Device; $adbArgs = Get-AdbArgs; & $Adb @adbArgs logcat -d -t 100 | Select-String -Pattern $Package, "Mozu", "AndroidRuntime", "FATAL" }
-    "uninstall" { Connect-Device; $adbArgs = Get-AdbArgs; & $Adb @adbArgs uninstall $Package | Out-Host }
+    "check"  { Invoke-Gradle @("testDebugUnitTest", "ktlintCheck", "lintDebug", "assembleRelease") }
+    "run"    { Invoke-Run }
+    "verify" { Invoke-Verify }
+    "log"    { Connect-Device; Show-Log "V" }
 }

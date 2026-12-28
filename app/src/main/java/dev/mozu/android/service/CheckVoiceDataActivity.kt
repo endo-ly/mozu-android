@@ -11,11 +11,11 @@ class CheckVoiceDataActivity : Activity() {
         val result = Intent().apply {
             putStringArrayListExtra(
                 TextToSpeech.Engine.EXTRA_AVAILABLE_VOICES,
-                arrayListOf("jpn-JPN")
+                arrayListOf("jpn-JPN"),
             )
             putStringArrayListExtra(
                 TextToSpeech.Engine.EXTRA_UNAVAILABLE_VOICES,
-                arrayListOf()
+                arrayListOf(),
             )
         }
         setResult(TextToSpeech.Engine.CHECK_VOICE_DATA_PASS, result)

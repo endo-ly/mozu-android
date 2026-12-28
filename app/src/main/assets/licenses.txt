@@ -14,7 +14,9 @@ Apache License 2.0
 - kaldi-hmm-gmm, kaldi-decoder, kaldi-native-fbank, kaldi-native-io, kaldifst, simple-sentencepiece
 - OpenFst (https://www.openfst.org)
 - AndroidX / Jetpack Compose / Material Components (The Android Open Source Project)
-- Kotlin, kotlinx.coroutines (JetBrains s.r.o. and Kotlin contributors)
+- Material Symbols (https://github.com/google/material-design-icons, Google LLC)
+- nav3-recipes (https://github.com/android/nav3-recipes, The Android Open Source Project)
+- Kotlin, kotlinx.coroutines, kotlinx.serialization (JetBrains s.r.o. and Kotlin contributors)
 ========================================================================
 
 Apache License

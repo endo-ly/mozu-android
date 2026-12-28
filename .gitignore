@@ -2,7 +2,6 @@
 .gradle/
 .kotlin/
 build/
-*/build/
 captures/
 .externalNativeBuild/
 .cxx/
@@ -34,6 +33,7 @@ keystore.properties
 google-services.json
 .env
 .env.*
+.claude/settings.local.json
 
 # OS files
 .DS_Store

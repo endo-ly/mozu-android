@@ -1,7 +1,231 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mozu</string>
+    <string name="app_name" translatable="false">Mozu</string>
+
+    <!-- OS の設定やメニューに出る名前 -->
     <string name="label_recognition_service">Mozu 音声認識</string>
     <string name="label_voice_ime">Mozu 音声入力</string>
     <string name="label_read_text">Mozuで読み上げ</string>
+    <string name="tts_sample_text">こんにちは。モズの日本語読み上げテストです。</string>
+
+    <!-- 共通の操作 -->
+    <string name="action_back">戻る</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_change">変更</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_copy">コピー</string>
+    <string name="action_delete">削除</string>
+    <string name="action_download">ダウンロード</string>
+    <string name="action_finish_speaking">話し終える</string>
+    <string name="action_more">その他の操作</string>
+    <string name="action_resume">再開</string>
+    <string name="action_speak">話す</string>
+    <string name="action_stop">停止</string>
+    <string name="delete_title">「%1$s」を削除しますか？</string>
+
+    <!-- 録音、文字起こし、読み上げの状態 -->
+    <string name="mic_hint">マイクを押して話してください</string>
+    <string name="mic_denied">マイクの使用が許可されていません</string>
+    <string name="mic_unavailable">マイクを使えませんでした</string>
+    <string name="speak_now">お話しください</string>
+    <string name="no_speech">声を聞き取れませんでした</string>
+    <string name="transcribing">文字にしています</string>
+    <string name="transcribe_failed">文字にできませんでした</string>
+    <string name="speak_failed">読み上げできませんでした</string>
+    <string name="recognition_listening">聞き取っています</string>
+    <string name="recognize_needs_model">Mozu の設定で、文字起こしのモデルを追加してください</string>
+    <string name="read_playing">読み上げています</string>
+    <string name="read_preparing">音声を作っています</string>
+
+    <!-- 下部のタブ -->
+    <string name="tab_home">ホーム</string>
+    <string name="tab_voices">ボイス</string>
+    <string name="tab_settings">設定</string>
+
+    <!-- ホーム -->
+    <string name="home_needs_model">音声入力の準備をしましょう</string>
+    <string name="home_needs_model_detail">文字起こしに使うモデルが必要です</string>
+    <string name="home_memo_placeholder">話した内容がここに入ります。\n文字を入力して読み上げることもできます。</string>
+    <string name="home_clear">すべて消す</string>
+    <string name="home_copied">コピーしました</string>
+    <string name="home_speak">読み上げ</string>
+
+    <!-- ボイス -->
+    <string name="voices_section">声</string>
+    <string name="voices_footer">選んだ声は、アプリ内の読み上げと、スマホの読み上げ機能の両方で使います。</string>
+    <string name="voices_needs_model">読み上げの準備をしましょう</string>
+    <string name="voices_needs_model_detail">読み上げに使うモデルが必要です</string>
+    <string name="voices_none">文章で作る声</string>
+    <string name="voices_none_detail">説明文に合わせて声を作ります</string>
+    <string name="voices_preview">試聴</string>
+    <string name="voices_preview_stop">試聴を止める</string>
+    <string name="voices_preview_text">こんにちは。この声で文章を読み上げます。</string>
+    <string name="voices_add">声を追加</string>
+    <string name="voices_add_detail">短い録音から、似た声を作ります</string>
+    <string name="voices_rename">名前を変更</string>
+    <string name="voices_rename_failed">名前を変更できませんでした</string>
+    <string name="voices_delete_detail">削除した声は元に戻せません。</string>
+    <string name="voices_delete_failed">声を削除できませんでした</string>
+    <string name="voice_name">名前</string>
+    <string name="voice_name_rule">半角の英数字と _ - が使えます</string>
+    <string name="style_section">話し方</string>
+    <string name="style_footer">どの声にも効きます。スマホの読み上げ機能では、スマホ側の速度設定も掛け合わされます。</string>
+    <string name="style_caption">どんな声か</string>
+    <string name="style_caption_example">例: 落ち着いた自然な女性の声</string>
+    <string name="style_mood">雰囲気</string>
+    <string name="style_standard">標準</string>
+    <string name="style_clear">はきはき</string>
+    <string name="style_calm">落ち着いた</string>
+    <string name="style_cheerful">元気</string>
+    <string name="style_custom">自分で書く</string>
+    <string name="style_instructions">話し方の指示</string>
+    <string name="style_instructions_example">例: ささやくように、ゆっくり話す</string>
+    <string name="style_speed">速さ</string>
+    <string name="style_speed_value">%1$.2f 倍</string>
+
+    <!-- 声を追加 -->
+    <string name="add_voice_sample">声の見本</string>
+    <string name="add_voice_guide">静かな場所で 5〜15 秒ほど話してください。例文を読んでもかまいません。</string>
+    <string name="add_voice_script">今日は朝から気持ちのいい風が吹いています。駅前のお店で温かいコーヒーを買って、少し遠回りをして帰りました。</string>
+    <string name="add_voice_footer">自分の声か、本人の同意を得た声だけを使ってください。見本と作った声は、端末の外へ送信しません。</string>
+    <string name="add_voice_record">録音する</string>
+    <string name="add_voice_record_again">録音し直す</string>
+    <string name="add_voice_finish_recording">録音を終える（%1$d 秒）</string>
+    <string name="add_voice_recorded">録音 %1$d 秒</string>
+    <string name="add_voice_uses_sample">この見本を使います</string>
+    <string name="add_voice_file">音声ファイルを使う</string>
+    <string name="add_voice_file_detail">WAV 形式に対応しています</string>
+    <string name="add_voice_too_short">短すぎました。5 秒以上話してください</string>
+    <string name="add_voice_open_failed">ファイルを開けませんでした</string>
+    <string name="add_voice_create">声を作る</string>
+    <string name="add_voice_creating">声を作っています。しばらくお待ちください</string>
+    <string name="add_voice_failed">声を作成できませんでした</string>
+
+    <!-- 設定の入口 -->
+    <string name="settings_speech">音声</string>
+    <string name="settings_phone">スマホ</string>
+    <string name="settings_models_ready">文字起こし、読み上げとも追加済み</string>
+    <string name="settings_models_no_asr">文字起こしのモデルがありません</string>
+    <string name="settings_models_no_tts">読み上げのモデルがありません</string>
+    <string name="settings_models_none">まだ追加されていません</string>
+    <string name="settings_input_summary">%1$s・%2$.1f 秒の無音で区切る</string>
+    <string name="settings_input_needs_model">モデルを追加すると使えます</string>
+    <string name="settings_input_needs_server">サーバーの設定が必要です</string>
+    <string name="settings_integration_summary">%1$d 項目のうち %2$d 項目が有効</string>
+    <string name="settings_memory_keep">使ったモデルを読み込んだままにする</string>
+    <string name="settings_memory_release">%1$d 分使わなければ解放</string>
+    <string name="settings_dynamic_color">壁紙の色を使う</string>
+    <string name="settings_dynamic_color_detail">アプリとキーボードに反映</string>
+
+    <!-- モデル -->
+    <string name="models_title">モデル</string>
+    <string name="models_asr">文字起こし</string>
+    <string name="models_tts">読み上げ</string>
+    <string name="models_manual">手動で置いたモデル</string>
+    <string name="models_summary">%1$s・%2$s</string>
+    <string name="models_unavailable">配布の準備中です。まだダウンロードできません</string>
+    <string name="models_cancel_download">ダウンロードを中止</string>
+    <string name="models_waiting">ダウンロードを待っています</string>
+    <string name="models_verifying">ファイルを確認しています</string>
+    <string name="models_progress">%1$s / %2$s</string>
+    <string name="models_percent">%1$d%%</string>
+    <string name="models_download_title">%1$s をダウンロードしますか？</string>
+    <string name="models_download_detail">Hugging Face から %1$s をダウンロードします。画面を閉じても続きます。</string>
+    <string name="models_metered">モバイル通信など、データ量に制限のある回線を使っています。</string>
+    <string name="models_license">モデルの説明とライセンス（%1$s）</string>
+    <string name="models_delete_detail">%1$s の空きができます。もう一度使うにはダウンロードが必要です。</string>
+    <string name="models_delete_manual_detail">このモデルはアプリからダウンロードできません。もう一度使うには、手動で置く必要があります。</string>
+    <string name="download_channel">モデルのダウンロード</string>
+    <string name="download_title">モデルをダウンロード中</string>
+    <string name="download_preparing">ダウンロードを準備しています</string>
+
+    <!-- 音声入力 -->
+    <string name="speech_input_title">音声入力</string>
+    <string name="asr_mode_title">文字起こしをする場所</string>
+    <string name="asr_mode_local">端末内</string>
+    <string name="asr_mode_local_detail">音声を外部へ送信しません。オフラインでも使えます</string>
+    <string name="asr_mode_fallback">サーバー優先</string>
+    <string name="asr_mode_fallback_detail">つながらないときは端末内で処理します</string>
+    <string name="asr_mode_remote">サーバーのみ</string>
+    <string name="asr_mode_remote_detail">端末内のモデルがなくても使えます</string>
+    <string name="pause_title">話し終わりの判定</string>
+    <string name="pause_length">無音の長さ</string>
+    <string name="pause_length_detail">短いほど早く文字になり、長いほど途中で区切れにくくなります</string>
+    <string name="pause_length_value">%1$.1f 秒</string>
+    <string name="keyboard_title">音声キーボード</string>
+    <string name="keyboard_auto_start">開いたらすぐに聞き取る</string>
+    <string name="keyboard_auto_start_detail">マイクを押さずに話し始められます</string>
+    <string name="keyboard_auto_return">入力したら元のキーボードに戻る</string>
+    <string name="keyboard_auto_return_detail">オフにすると、続けて話せます</string>
+
+    <!-- 接続するサーバー -->
+    <string name="server_title">接続するサーバー</string>
+    <string name="server_not_set">未設定</string>
+    <string name="server_section">接続先</string>
+    <string name="server_footer">OpenAI 互換の文字起こし API に対応したサーバーを使えます。話した音声は、このサーバーへ送信されます。</string>
+    <string name="server_url">URL</string>
+    <string name="server_url_example" translatable="false">https://example.com</string>
+    <string name="server_url_insecure">http:// の通信は暗号化されません</string>
+    <string name="server_api_key">API キー（任意）</string>
+    <string name="server_model">モデル名（任意）</string>
+    <string name="server_test">接続を確認</string>
+    <string name="server_test_failed">接続できませんでした</string>
+    <string name="server_timeout_section">待ち時間</string>
+    <string name="server_timeout">応答を待つ長さ</string>
+    <string name="server_timeout_detail">この時間を過ぎると、サーバーへの接続を打ち切ります</string>
+    <string name="server_timeout_value">%1$d 秒</string>
+
+    <!-- 読み上げの音質 -->
+    <string name="speech_output_title">読み上げの音質</string>
+    <string name="speech_output_footer">声、話し方、速さは「ボイス」で変えられます。</string>
+    <string name="decoder_fast">速さ優先</string>
+    <string name="decoder_fast_detail">24 kHz。待ち時間が最も短い</string>
+    <string name="decoder_standard">標準</string>
+    <string name="decoder_standard_detail">48 kHz。音質と待ち時間のバランス型</string>
+    <string name="decoder_quality">音質優先</string>
+    <string name="decoder_quality_detail">48 kHz。高音質だが待ち時間が長い</string>
+    <string name="decoder_missing">追加のファイルを手動で置くと使えます</string>
+
+    <!-- ほかのアプリで使う -->
+    <string name="integration_title">ほかのアプリで使う</string>
+    <string name="integration_input_section">話して入力</string>
+    <string name="integration_output_section">読み上げ</string>
+    <string name="integration_mic">マイク</string>
+    <string name="integration_mic_detail">音声入力と声の録音に使います</string>
+    <string name="integration_keyboard_detail">どのアプリの入力欄でも、話して入力できます</string>
+    <string name="integration_recognizer">標準の音声認識</string>
+    <string name="integration_recognizer_detail">マイクボタンのあるアプリで、Mozu が文字起こしします</string>
+    <string name="integration_tts">標準の読み上げ</string>
+    <string name="integration_tts_detail">読書アプリなどの読み上げを Mozu の声にします</string>
+    <string name="integration_footer">設定をしなくても、文章を選択して「Mozuで読み上げ」を選ぶと読み上げられます。</string>
+    <string name="integration_enabled">有効</string>
+    <string name="integration_set_up">設定する</string>
+
+    <!-- メモリ -->
+    <string name="memory_title">メモリ</string>
+    <string name="memory_loaded_section">読み込み中のモデル</string>
+    <string name="memory_footer">モデルは使うときに自動で読み込みます。読み込んだままにすると、次の処理が早く始まります。</string>
+    <string name="memory_loaded">読み込み済み</string>
+    <string name="memory_unused">未使用</string>
+    <string name="memory_release">今すぐ解放</string>
+    <string name="memory_idle_section">使わないときの自動解放</string>
+    <string name="memory_idle_never">解放しない</string>
+    <string name="memory_idle_minutes">%1$d 分後</string>
+
+    <!-- このアプリについて -->
+    <string name="about_title">このアプリについて</string>
+    <string name="about_version">バージョン %1$s</string>
+    <string name="about_source">ソースコード</string>
+    <string name="about_source_detail">GitHub で見る</string>
+    <string name="licenses_title">ライセンス</string>
+    <string name="licenses_detail">使用しているソフトウェアの利用条件</string>
+
+    <!-- 音声入力キーボード -->
+    <string name="keyboard_open_app">Mozu を開く</string>
+    <string name="keyboard_set_up">Mozu を開いて設定する</string>
+    <string name="keyboard_switch">元のキーボードに戻る。長押しで一覧</string>
+    <string name="keyboard_newline">改行</string>
+    <string name="keyboard_send">送信</string>
+    <string name="keyboard_needs_mic">マイクの許可が必要です</string>
+    <string name="keyboard_needs_model">モデルの追加が必要です</string>
 </resources>

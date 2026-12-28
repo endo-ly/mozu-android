@@ -4,7 +4,7 @@ Mozu for Android 自体は、[MIT](LICENSE-MIT) または [Apache-2.0](LICENSE-A
 
 ## APK に含まれるソフトウェア
 
-全文は [`licenses.txt`](app/src/main/assets/licenses.txt) にあり、アプリの **設定 → ライセンス** からも読めます。
+全文は [`licenses.txt`](app/src/main/assets/licenses.txt) にあり、アプリの **設定 → このアプリについて → ライセンス** からも読めます。
 
 | ソフトウェア | ライセンス |
 |---|---|
