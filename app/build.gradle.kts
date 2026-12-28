@@ -90,7 +90,7 @@ kotlin {
 }
 
 // 同梱の AAR は proguard.txt が壊れていて R8 が読めないため、除いてから使う。
-val sherpaOnnxAar by tasks.registering(Zip::class) {
+val sherpaOnnxAar = tasks.register<Zip>("sherpaOnnxAar") {
     from(zipTree("libs/sherpa-onnx.aar")) { exclude("proguard.txt") }
     archiveFileName = "sherpa-onnx.aar"
     destinationDirectory = layout.buildDirectory.dir("sherpa-onnx")
