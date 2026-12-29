@@ -9,22 +9,35 @@ library_name: sherpa-onnx
 tags:
 - onnx
 - int8
+- fp16
 - sherpa-onnx
+- cohere-transcribe
+- speech-recognition
+- japanese
 ---
 
 # hkomi-transcribe-nano-ja (sherpa-onnx, INT8)
 
-[hKomi/hkomi-transcribe-nano-ja](https://huggingface.co/hKomi/hkomi-transcribe-nano-ja) を [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) で使えるように変換した、非公式の INT8 ONNX 版です。[Mozu for Android](https://github.com/endo-ly/mozu-android) で使っています。
+An unofficial [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) ONNX conversion of [hKomi/hkomi-transcribe-nano-ja](https://huggingface.co/hKomi/hkomi-transcribe-nano-ja) (Japanese fine-tune of Cohere Transcribe 2.0 Nano), packaged for offline mobile inference in [Mozu for Android](https://github.com/endo-ly/mozu-android).
 
-## 元のモデルからの変更点
+## Files
 
-- 元の `model.safetensors`（リビジョン `ed9e2fcc8c9ec0cfd32cc0174496df58870a7f6d`）を、エンコーダーとデコーダーの ONNX に分けて書き出しました。
-- `sherpa-onnx` コミット `e08581f0079f56b6579d33e36ee4bc92c78fce8f` の `scripts/cohere_transcribe/v2/export_onnx.py --quantize` で INT8 に動的量子化しました。
-- 単語の時刻推定に使う部分は含みません。追加の学習はしていません。
+| File | Description | Size |
+|---|---|---:|
+| `cohere-encoder.int8.onnx` | Quantized encoder | 499.5 MB |
+| `cohere-decoder.int8.onnx` | Quantized decoder | 128.6 MB |
+| `tokens.txt` | Vocabulary table for `sherpa-onnx` | 223.8 KB |
 
-## 使い方
+## Conversion Details
 
-`sherpa-onnx` は、Cohere Transcribe 2.0 Nano に対応した版（上のコミット以降）が必要です。
+- **Base model revision**: [`ed9e2fcc8c9ec0cfd32cc0174496df58870a7f6d`](https://huggingface.co/hKomi/hkomi-transcribe-nano-ja/tree/ed9e2fcc8c9ec0cfd32cc0174496df58870a7f6d)
+- **Export & INT8 quantization**: Exported and dynamically quantized (`QInt8`, per-channel, `MatMul`-only with accuracy-sensitive projections excluded) using `scripts/cohere_transcribe/v2/export_onnx.py --quantize` from `k2-fsa/sherpa-onnx` commit [`e08581f0079f56b6579d33e36ee4bc92c78fce8f`](https://github.com/k2-fsa/sherpa-onnx/tree/e08581f0079f56b6579d33e36ee4bc92c78fce8f).
+- **FP16 weight packing**: Remaining large unquantized FP32 weight tensors (`MatMul`, `Conv`, and token embeddings; 2D+ and >= 64 KB) are stored as FP16 and cast back to FP32 at load time, reducing total disk/download size from ~955 MB to ~628 MB while keeping FP32 computation precision.
+- **No additional training**: Weights are not retrained or fine-tuned. Word-level timestamp heads are not included.
+
+## Usage
+
+Requires a version of `sherpa-onnx` that supports Cohere Transcribe 2.0 Nano (commit `e08581f0079f56b6579d33e36ee4bc92c78fce8f` or later).
 
 ```bash
 sherpa-onnx-offline \
@@ -35,8 +48,11 @@ sherpa-onnx-offline \
   input.wav
 ```
 
-日本語専用です。1 回に渡す音声は 35 秒以下にしてください。
+- **Language**: Japanese (`ja`) only.
+- **Audio length**: Up to 35 seconds per utterance.
 
-## ライセンス
+## License & Attribution
 
-Apache License 2.0 です。元モデルの [LICENSE](LICENSE)、[NOTICE](NOTICE)、[THIRD_PARTY_ATTRIBUTIONS.md](THIRD_PARTY_ATTRIBUTIONS.md) を同梱しています。hKomi および Cohere による公認・提携はありません。
+Released under the **Apache License 2.0**, following the base model. The original [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_ATTRIBUTIONS.md](THIRD_PARTY_ATTRIBUTIONS.md) files are included in this repository.
+
+This is an independent community conversion and is not affiliated with or endorsed by hKomi or Cohere.

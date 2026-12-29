@@ -15,14 +15,14 @@
         {
           "role": "encoder",
           "name": "cohere-encoder.int8.onnx",
-          "size": 754558826,
-          "sha256": "495d298ebcbd01b75d25e4dd5475d16d6039fc236661e60bf92422d7f4e4e3cd"
+          "size": 499504142,
+          "sha256": "f46b13a1497129690e5f7f26cffeb2ce28f097b9f0ad61367f51bb4c6c93cee9"
         },
         {
           "role": "decoder",
           "name": "cohere-decoder.int8.onnx",
-          "size": 199935724,
-          "sha256": "0b432285072fa2fb1d547187f696cdd6fff782f959d74d7a70d281babed875b3"
+          "size": 128633699,
+          "sha256": "856d69b2375e3f853d318e9b6546b3b3dc6eb42bb29354a28e14a436b9b6eebf"
         },
         {
           "role": "tokens",
