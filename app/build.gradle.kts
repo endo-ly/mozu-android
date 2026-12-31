@@ -31,7 +31,7 @@ android {
         // 37 では LAN 内のサーバーへの接続に実行時の権限が要る可能性があるため、据え置く
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "2026.12.31"
 
         ndk {
             abiFilters += "arm64-v8a"
