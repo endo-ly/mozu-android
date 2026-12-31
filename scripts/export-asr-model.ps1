@@ -99,7 +99,7 @@ for path in sys.argv[1:]:
     print(f"FP16-packed {converted} FP32 weight tensor(s): {path}")
 '@
 Invoke-Checked {
-    uv @uvArgs python -c $compressFp16 `
+    $compressFp16 | uv @uvArgs python - `
         (Join-Path $OnnxDir "cohere-encoder.int8.onnx") `
         (Join-Path $OnnxDir "cohere-decoder.int8.onnx")
 }

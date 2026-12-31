@@ -15,18 +15,21 @@
         {
           "role": "encoder",
           "name": "cohere-encoder.int8.onnx",
+          "url": "https://huggingface.co/endo-ly/hkomi-transcribe-nano-ja-sherpa-onnx-int8/resolve/c75e4273abc60fa3c3986b672a74a29ed7e967ca/cohere-encoder.int8.onnx",
           "size": 499504142,
           "sha256": "f46b13a1497129690e5f7f26cffeb2ce28f097b9f0ad61367f51bb4c6c93cee9"
         },
         {
           "role": "decoder",
           "name": "cohere-decoder.int8.onnx",
+          "url": "https://huggingface.co/endo-ly/hkomi-transcribe-nano-ja-sherpa-onnx-int8/resolve/c75e4273abc60fa3c3986b672a74a29ed7e967ca/cohere-decoder.int8.onnx",
           "size": 128633699,
           "sha256": "856d69b2375e3f853d318e9b6546b3b3dc6eb42bb29354a28e14a436b9b6eebf"
         },
         {
           "role": "tokens",
           "name": "tokens.txt",
+          "url": "https://huggingface.co/endo-ly/hkomi-transcribe-nano-ja-sherpa-onnx-int8/resolve/c75e4273abc60fa3c3986b672a74a29ed7e967ca/tokens.txt",
           "size": 223816,
           "sha256": "bedf00e8209e227e3567f11b6cf86be3c555676abf96434f2f3113e6a1238b9b"
         }

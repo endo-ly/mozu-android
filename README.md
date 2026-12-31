@@ -75,7 +75,7 @@ Windows PowerShell では付属のスクリプトも利用できます。
 
 | 用途 | モデル | サイズ | 入手方法 |
 |---|---|---|---|
-| 音声認識 | [hkomi-transcribe-nano-ja](https://huggingface.co/hKomi/hkomi-transcribe-nano-ja) INT8 | 0.63 GB | 変換版の公開準備中。現在は手動配置 |
+| 音声認識 | [hkomi-transcribe-nano-ja](https://huggingface.co/hKomi/hkomi-transcribe-nano-ja) INT8 | 0.63 GB | アプリ内 |
 | 音声合成 | [Irodori-TTS v5 Small PDD 2-step](https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-2step) Q8_0 | 1.76 GB | アプリ内 |
 
 <details>

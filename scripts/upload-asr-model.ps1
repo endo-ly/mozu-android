@@ -68,5 +68,5 @@ for name in ("cohere-encoder.int8.onnx", "cohere-decoder.int8.onnx", "tokens.txt
 '@
 
 $privateArg = if ($Private) { "1" } else { "0" }
-& uv run --no-project --python 3.12 --with huggingface_hub python -c $uploadPy $RepoId $DistDir $privateArg
+$uploadPy | & uv run --no-project --python 3.12 --with huggingface_hub python - $RepoId $DistDir $privateArg
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
